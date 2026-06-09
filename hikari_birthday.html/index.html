@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday Hikari</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Noto+Serif+JP:wght@300;500&display=swap" rel="stylesheet">
+    
+    <style>
+        /* デザインシステム定義 */
+        :root {
+            --bg-main: #0a050d;       /* 漆黒に近いミッドナイトパープル */
+            --bg-card: #140d1a;       /* 深みのある艶やかな紫 */
+            --gold: #d4af37;          /* 輝くクラシックゴールド */
+            --gold-light: #f3e5ab;    /* 柔らかな淡いゴールド */
+            --text-color: #f5f0f6;     /* 視認性の高いオフホワイト */
+            --text-muted: #a399a6;    /* 落ち着いたトーンの紫グレー */
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-color);
+            font-family: 'Noto Serif JP', 'Cinzel', serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* ----------------------------------
+         * 1. 確実認証ゲート画面
+         * ---------------------------------- */
+        #gate-screen {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-main);
+            z-index: 9999;
+            transition: opacity 1s ease, transform 1s ease;
+            padding: 20px;
+        }
+
+        .gate-container {
+            text-align: center;
+            max-width: 400px;
+            width: 100%;
+            padding: 40px 20px;
+            border: 1px solid rgba(212, 175, 55, 0.2);
+            background: linear-gradient(135deg, #100816 0%, #050208 100%);
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+            border-radius: 4px;
+        }
+
+        .gate-title {
+            font-family: 'Cinzel', serif;
+            font-size: 1.8rem;
+            color: var(--gold);
+            letter-spacing: 0.2em;
+            margin-bottom: 30px;
+        }
+
+        .gate-p {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            margin-bottom: 20px;
+            letter-spacing: 0.1em;
+        }
+
+        .input-box {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--text-muted);
+            color: var(--gold);
+            font-size: 2rem;
+            padding: 10px;
+            width: 160px;
+            text-align: center;
+            letter-spacing: 0.2em;
+            outline: none;
+            transition: border-color 0.4s;
+            font-family: monospace;
+        }
+
+        .input-box:focus {
+            border-color: var(--gold);
+        }
+
+        .btn-unlock {
+            background: transparent;
+            border: 1px solid var(--gold);
+            color: var(--gold);
+            padding: 12px 40px;
+            font-size: 0.85rem;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            margin-top: 35px;
+            transition: all 0.4s ease;
+            text-transform: uppercase;
+        }
+
+        .btn-unlock:hover {
+            background: var(--gold);
+            color: var(--bg-main);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.4);
+        }
+
+        .err-msg {
+            color: #ff4d4d;
+            font-size: 0.8rem;
+            margin-top: 15px;
+            min-height: 18px;
+        }
+
+        /* ----------------------------------
+         * 2. メインコンテンツ（初期状態非表示）
+         * ---------------------------------- */
+        #app-content {
+            display: none;
+            opacity: 0;
+            padding-bottom: 100px;
+        }
+
+        /* ヘッダーナビゲーション */
+        header {
+            display: flex;
+            justify-content: flex-end;
+            padding: 20px 4%;
+            position: absolute;
+            width: 100%;
+            top: 0;
+            z-index: 100;
+        }
+
+        .tab-nav {
+            color: var(--gold-light);
+            text-decoration: none;
+            font-size: 0.9rem;
+            letter-spacing: 0.1em;
+            border-bottom: 1px dashed var(--gold);
+            padding-bottom: 2px;
+            cursor: pointer;
+            transition: color 0.3s;
+        }
+
+        .tab-nav:hover {
+            color: var(--gold);
+        }
+
+        /* メインビジュアル */
+        .hero-section {
+            text-align: center;
+            padding: 100px 20px 40px 20px;
+        }
+
+        .main-title {
+            font-size: 2.2rem;
+            font-weight: 500;
+            color: var(--gold);
+            letter-spacing: 0.1em;
+            line-height: 1.5;
+            margin-bottom: 50px;
+            text-shadow: 0 0 10px rgba(212, 175, 55, 0.2);
+        }
+
+        @media (max-width: 600px) {
+            .main-title { font-size: 1.6rem; }
+        }
+
+        /* ギャラリー（リアル額縁風デザイン） */
+        .gallery-container {
+            max-width: 900px;
+            margin: 0 auto 60px auto;
+            display: flex;
+            flex-direction: column;
+            gap: 40px;
+            align-items: center;
+            padding: 0 20px;
+        }
+
+        .photo-frame {
+            opacity: 0;
+            transform: translateY(30px);
+            background: #111;
+            /* リアルなアンティークゴールドの額縁を模した何重ものシャドウ */
+            padding: 16px;
+            box-shadow: 
+                0 0 0 2px #555, 
+                0 0 0 4px #222, 
+                0 0 0 8px var(--gold), 
+                0 0 0 12px #111,
+                0 15px 30px rgba(0,0,0,0.7);
+            max-width: 100%;
+            width: auto;
+            transition: all 0.5s ease;
+        }
+
+        .photo-frame img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            max-height: 450px;
+            object-fit: contain;
+        }
+
+        /* アニメーション用クラス */
+        .fade-in-up {
+            opacity: 1 !important;
+            transform: translateY(0) !important;
+        }
+
+        /* スタイリッシュメッセージカード */
+        .message-card {
+            max-width: 650px;
+            margin: 0 auto 70px auto;
+            padding: 40px 30px;
+            background: linear-gradient(145deg, #180f21 0%, #0d0714 100%);
+            border-left: 3px solid var(--gold);
+            border-right: 3px solid var(--gold);
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.6), 0 10px 25px rgba(0,0,0,0.4);
+            position: relative;
+            width: calc(100% - 40px);
+        }
+
+        /* コーナー装飾（金枠の角っぽさを演出） */
+        .message-card::before, .message-card::after {
+            content: '';
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            border-color: var(--gold);
+            border-style: solid;
+        }
+        .message-card::before { top: 10px; left: 10px; border-width: 1px 0 0 1px; }
+        .message-card::after { bottom: 10px; right: 10px; border-width: 0 1px 1px 0; }
+
+        .message-text {
+            font-size: 1.05rem;
+            line-height: 2.2;
+            letter-spacing: 0.08em;
+            text-align: justify;
+        }
+
+        .message-signature {
+            text-align: right;
+            margin-top: 25px;
+            color: var(--gold-light);
+            font-size: 0.95rem;
+        }
+
+        /* 音楽セクション */
+        .music-section {
+            max-width: 550px;
+            margin: 0 auto 80px auto;
+            padding: 0 20px;
+            text-align: center;
+        }
+
+        .music-title-heading {
+            font-size: 1.2rem;
+            color: var(--gold-light);
+            letter-spacing: 0.15em;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(212, 175, 55, 0.2);
+            padding-bottom: 10px;
+        }
+
+        .music-item {
+            margin-bottom: 35px;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 4px;
+        }
+
+        .track-name {
+            font-family: 'Cinzel', serif;
+            font-size: 1.3rem;
+            color: var(--gold);
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+
+        .btn-download {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            color: var(--text-color);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px 24px;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            border-radius: 20px;
+            transition: all 0.3s;
+            background: rgba(20, 13, 26, 0.4);
+        }
+
+        .btn-download:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+            background: rgba(212, 175, 55, 0.05);
+        }
+
+        /* 光さん史（年表）セクション */
+        .history-section {
+            max-width: 650px;
+            margin: 0 auto 60px auto;
+            padding: 0 25px;
+        }
+
+        .section-title {
+            text-align: center;
+            font-size: 1.5rem;
+            color: var(--gold);
+            letter-spacing: 0.2em;
+            margin-bottom: 40px;
+            position: relative;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 40px;
+            height: 1px;
+            background: var(--gold);
+            margin: 15px auto 0 auto;
+        }
+
+        .timeline {
+            position: relative;
+            border-left: 1px solid rgba(212, 175, 55, 0.3);
+            padding-left: 20px;
+            margin-left: 10px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 25px;
+            line-height: 1.7;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -25px;
+            top: 6px;
+            width: 9px;
+            height: 9px;
+            background: var(--gold);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--gold);
+        }
+
+        .year {
+            font-family: 'Cinzel', serif;
+            font-weight: 600;
+            color: var(--gold-light);
+            margin-right: 12px;
+            font-size: 1.05rem;
+            display: inline-block;
+            width: 65px;
+        }
+
+        .event {
+            display: inline-block;
+            vertical-align: top;
+            width: calc(100% - 85px);
+            font-size: 0.95rem;
+            letter-spacing: 0.04em;
+        }
+
+        .closing-text {
+            text-align: center;
+            font-size: 1.1rem;
+            letter-spacing: 0.1em;
+            margin-top: 50px;
+            color: var(--gold-light);
+            line-height: 1.8;
+        }
+
+        /* ----------------------------------
+         * 3. お問い合わせ画面（モーダル/タブ切り替え風）
+         * ---------------------------------- */
+        #contact-screen {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: var(--bg-main);
+            z-index: 500;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .contact-container {
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            background: #120919;
+            padding: 50px 30px;
+            border: 1px solid rgba(212, 175, 55, 0.15);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.8);
+            position: relative;
+        }
+
+        .contact-title {
+            font-family: 'Cinzel', serif;
+            color: var(--gold);
+            font-size: 1.4rem;
+            letter-spacing: 0.2em;
+            margin-bottom: 35px;
+        }
+
+        .contact-info {
+            font-family: 'Cinzel', monospace;
+            font-size: 1rem;
+            line-height: 2.5;
+            letter-spacing: 0.05em;
+            color: var(--text-color);
+            margin-bottom: 40px;
+        }
+
+        .contact-info span {
+            color: var(--text-muted);
+            font-family: 'Noto Serif JP', serif;
+            display: inline-block;
+            width: 60px;
+            text-align: left;
+            font-size: 0.85rem;
+        }
+
+        .btn-back {
+            background: transparent;
+            border: 1px solid var(--text-muted);
+            color: var(--text-muted);
+            padding: 8px 30px;
+            font-size: 0.8rem;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-back:hover {
+            border-color: var(--gold);
+            color: var(--gold);
+        }
+    </style>
+</head>
+<body>
+
+    <div id="gate-screen">
+        <div class="gate-container">
+            <h2 class="gate-title">Enter Code</h2>
+            <p class="gate-p">4桁の秘密のコードを入力してください</p>
+            <input type="password" id="password-field" class="input-box" maxlength="4" placeholder="••••" onkeydown="if(event.key==='Enter') verifyCode()">
+            <div>
+                <button class="btn-unlock" onclick="verifyCode()">Unlock</button>
+            </div>
+            <p id="error-display" class="err-msg"></p>
+        </div>
+    </div>
+
+    <div id="contact-screen">
+        <div class="contact-container">
+            <h2 class="contact-title">Contact</h2>
+            <div class="contact-info">
+                <p><span>phone :</span> 07014642180</p>
+                <p><span>mail :</span> haruka_r_s@yahoo.co.jp</p>
+            </div>
+            <button class="btn-back" onclick="showHome()">Homeに戻る</button>
+        </div>
+    </div>
+
+    <div id="app-content">
+        <header>
+            <span class="tab-nav" onclick="showContact()">Contact</span>
+        </header>
+
+        <main>
+            <section class="hero-section">
+                <h1 class="main-title">Happy Birthday 光さん！</h1>
+            </section>
+
+            <section class="gallery-container">
+                <div class="photo-frame scroll-trigger">
+                    <img src="IMG_1219.png" alt="光さんへの思い出1">
+                </div>
+                <div class="photo-frame scroll-trigger">
+                    <img src="IMG_1222.png" alt="光さんへの思い出2">
+                </div>
+                <div class="photo-frame scroll-trigger">
+                    <img src="IMG_1430.png" alt="光さんへの思い出3">
+                </div>
+            </section>
+
+            <section class="message-card">
+                <div class="message-text">
+                    光さん、お誕生日おめでとう。ささやかだけど、簡易的な光さんのホームページを作りました。あと、曲も作ったからきいてみてね。大好きだよ！！
+                </div>
+                <div class="message-signature">春佳より。</div>
+            </section>
+
+            <section class="music-section">
+                <h3 class="music-title-heading">Special Music</h3>
+                
+                <div class="music-item">
+                    <div class="track-name">Ur Voice</div>
+                    <a href="Ur Voice.m4a.zip" class="btn-download" download>Download ZIP</a>
+                </div>
+
+                <div class="music-item">
+                    <div class="track-name">Ur Eyes</div>
+                    <a href="Ur Eyes.m4a.zip" class="btn-download" download>Download ZIP</a>
+                </div>
+            </section>
+
+            <section class="history-section">
+                <h2 class="section-title">光さん史</h2>
+                <div class="timeline">
+                    <div class="timeline-item"><span class="year">1996年</span><span class="event">帯広市で、爆誕</span></div>
+                    <div class="timeline-item"><span class="year">1998年</span><span class="event">食器棚に写る自分の姿にショックを受ける</span></div>
+                    <div class="timeline-item"><span class="year">2004年</span><span class="event">初めての単旋律の曲をつくる！</span></div>
+                    <div class="timeline-item"><span class="year">2006年</span><span class="event">君が代の耳コピと、他旋律の曲をつくる</span></div>
+                    <div class="timeline-item"><span class="year">2007年</span><span class="event">信長の野望の曲をオーケストレーションして自習ノートに書いて提出した</span></div>
+                    <div class="timeline-item"><span class="year">2011年</span><span class="event">弦楽四重奏曲を途中までかく</span></div>
+                    <div class="timeline-item"><span class="year">2015年</span><span class="event">マンドリンサークルアウロラにて、"マンドリンオーケストラのための組曲"初演</span></div>
+                    <div class="timeline-item"><span class="year">2016年</span><span class="event">ラヴェルの研究に励む</span></div>
+                    <div class="timeline-item"><span class="year">2018年</span><span class="event">マンドリンサークルL'ideaにて"Concerto grosso"初演</span></div>
+                    <div class="timeline-item"><span class="year">2020年</span><span class="event">フォーレの研究に励む</span></div>
+                    <div class="timeline-item"><span class="year">2021年</span><span class="event">豊頃町に移り住む</span></div>
+                    <div class="timeline-item"><span class="year">2024年</span><span class="event">帯広市に移り住む</span></div>
+                    <div class="timeline-item"><span class="year">2025年</span><span class="event">私と付き合いはじめる♡</span></div>
+                    <div class="timeline-item"><span class="year">2026年</span><span class="event">30歳になりました！</span></div>
+                </div>
+
+                <p class="closing-text">これからもずっと一緒に過ごしていこうね。</p>
+            </section>
+        </main>
+    </div>
+
+    <script>
+        // 確実なローカル動作のためのパスワード判定関数
+        function verifyCode() {
+            const userInput = document.getElementById('password-field').value;
+            const errorDisplay = document.getElementById('error-display');
+            
+            // 指定のパスワード
+            if (userInput === "0705") {
+                errorDisplay.textContent = "";
+                
+                // ゲート画面をフェードアウトさせて消去
+                const gate = document.getElementById('gate-screen');
+                gate.style.opacity = "0";
+                gate.style.transform = "scale(1.05)";
+                
+                setTimeout(() => {
+                    gate.style.display = "none";
+                    
+                    // メインコンテンツを表示
+                    const content = document.getElementById('app-content');
+                    content.style.display = "block";
+                    
+                    // なめらかに浮かび上がらせる
+                    setTimeout(() => {
+                        content.style.opacity = "1";
+                        content.style.transition = "opacity 1.2s ease";
+                        
+                        // パスワード通過後、すぐに画面内にある画像のアニメーションを起動
+                        triggerScrollAnimation();
+                    }, 50);
+                }, 1000);
+
+            } else {
+                errorDisplay.textContent = "大切なコードが違うようです。";
+                document.getElementById('password-field').value = "";
+            }
+        }
+
+        // お問い合わせ（タブ）切り替え制御
+        function showContact() {
+            document.getElementById('app-content').style.display = "none";
+            const contactScreen = document.getElementById('contact-screen');
+            contactScreen.style.display = "flex";
+        }
+
+        function showHome() {
+            document.getElementById('contact-screen').style.display = "none";
+            document.getElementById('app-content').style.display = "block";
+        }
+
+        // 写真をふわっと時間差で表示させるアニメーションロジック
+        function triggerScrollAnimation() {
+            const targets = document.querySelectorAll('.scroll-trigger');
+            
+            const options = {
+                root: null,
+                rootMargin: "0px",
+                threshold: 0.1
+            };
+
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach((entry, index) => {
+                    if (entry.isIntersecting) {
+                        // 少しだけ時間差（ディレイ）をつけて上品に表示
+                        setTimeout(() => {
+                            entry.target.classList.add('fade-in-up');
+                        }, index * 200); 
+                    }
+                });
+            }, options);
+
+            targets.forEach(target => {
+                observer.observe(target);
+            });
+        }
+
+        // スクロール時にも常に監視を継続
+        window.addEventListener('scroll', triggerScrollAnimation);
+    </script>
+</body>
+</html>
